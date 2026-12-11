@@ -1392,6 +1392,14 @@ func (d *hmsdbtest) GetComponentByID(id string) (*base.Component, error) {
 	return d.t.GetComponentByID.Return.id, d.t.GetComponentByID.Return.err
 }
 
+func (d *hmsdbtest) GetComponentByIDWithTransport(id string) (*sm.ComponentWithTransport, error) {
+	component, err := d.GetComponentByID(id)
+	if component == nil || err != nil {
+		return nil, err
+	}
+	return &sm.ComponentWithTransport{Component: component}, nil
+}
+
 // Get all HMS Components in system.
 func (d *hmsdbtest) GetComponentsAll() ([]*base.Component, error) {
 	return d.t.GetComponentsAll.Return.ids, d.t.GetComponentsAll.Return.err
@@ -1408,6 +1416,18 @@ func (d *hmsdbtest) GetComponentsFilter(f *hmsds.ComponentFilter, fieldFltr hmsd
 	return d.t.GetComponentsFilter.Return.ids, d.t.GetComponentsFilter.Return.err
 }
 
+func (d *hmsdbtest) GetComponentsFilterWithTransport(f *hmsds.ComponentFilter, fieldFltr hmsds.FieldFilter) ([]*sm.ComponentWithTransport, error) {
+	components, err := d.GetComponentsFilter(f, fieldFltr)
+	if err != nil {
+		return nil, err
+	}
+	result := make([]*sm.ComponentWithTransport, 0, len(components))
+	for _, component := range components {
+		result = append(result, &sm.ComponentWithTransport{Component: component})
+	}
+	return result, nil
+}
+
 // Get some or all HMS Components in system under
 // a set of parent components, with filtering options to possibly
 // narrow the returned values. If no filter provided, just get
@@ -1419,6 +1439,22 @@ func (d *hmsdbtest) GetComponentsQuery(f *hmsds.ComponentFilter, fieldFltr hmsds
 	d.t.GetComponentsQuery.Input.fieldFilter = fieldFltr
 	d.t.GetComponentsQuery.Input.ids = ids
 	return d.t.GetComponentsQuery.Return.ids, d.t.GetComponentsQuery.Return.err
+}
+
+func (d *hmsdbtest) GetComponentsQueryWithTransport(f *hmsds.ComponentFilter, fieldFltr hmsds.FieldFilter, ids []string) ([]*sm.ComponentWithTransport, error) {
+	components, err := d.GetComponentsQuery(f, fieldFltr, ids)
+	if err != nil {
+		return nil, err
+	}
+	result := make([]*sm.ComponentWithTransport, 0, len(components))
+	for _, component := range components {
+		result = append(result, &sm.ComponentWithTransport{Component: component})
+	}
+	return result, nil
+}
+
+func (d *hmsdbtest) UpdateCompBootTransport(id string, transport *string) error {
+	return nil
 }
 
 // Get a single component by its NID, if one exists.
