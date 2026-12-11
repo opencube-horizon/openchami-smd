@@ -57,21 +57,21 @@ const compTableJoinAlias = `c`
 const compTableSubAlias = `comp`
 
 const (
-	compIdCol          = `id`
-	compTypeCol        = `type`
-	compStateCol       = `state`
-	compFlagCol        = `flag`
-	compEnabledCol     = `enabled`
-	compSwStatusCol    = `admin`
-	compRoleCol        = `role`
-	compSubRoleCol     = `subrole`
-	compNIDCol         = `nid`
-	compSubTypeCol     = `subtype`
-	compNetTypeCol     = `nettype`
-	compArchCol        = `arch`
-	compClassCol       = `class`
-	compResDisabledCol = `reservation_disabled`
-	compLockedCol      = `locked`
+	compIdCol            = `id`
+	compTypeCol          = `type`
+	compStateCol         = `state`
+	compFlagCol          = `flag`
+	compEnabledCol       = `enabled`
+	compSwStatusCol      = `admin`
+	compRoleCol          = `role`
+	compSubRoleCol       = `subrole`
+	compNIDCol           = `nid`
+	compSubTypeCol       = `subtype`
+	compNetTypeCol       = `nettype`
+	compArchCol          = `arch`
+	compClassCol         = `class`
+	compResDisabledCol   = `reservation_disabled`
+	compLockedCol        = `locked`
 	compBootTransportCol = `boot_transport`
 )
 
@@ -91,7 +91,6 @@ var compColsNamesAll = []string{
 	compClassCol,
 	compResDisabledCol,
 	compLockedCol,
-	compBootTransportCol,
 }
 
 // With added group fields..
@@ -121,10 +120,9 @@ var compColsDefault = []string{
 	compClassCol,
 	compResDisabledCol,
 	compLockedCol,
-	compBootTransportCol,
 }
 
-var compColsInsert = compColsDefault
+var compColsInsert = append(append([]string(nil), compColsDefault...), compBootTransportCol)
 
 // FLTR_STATEONLY
 var compColsStateOnly = []string{

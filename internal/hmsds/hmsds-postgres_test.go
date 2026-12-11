@@ -563,13 +563,13 @@ func TestPgUpsertComponents(t *testing.T) {
 
 	sqq := sq.StatementBuilder.PlaceholderFormat(sq.Dollar)
 	insert1, _, _ := sqq.Insert(compTable).
-		Columns(compColsDefault...).
-		Values("x0c0s0b0n0", "Node", "Empty", "OK", true, "", "", "", -1, "", "", "", "", false, false).
+		Columns(compColsInsert...).
+		Values("x0c0s0b0n0", "Node", "Empty", "OK", true, "", "", "", -1, "", "", "", "", false, false, nil).
 		Suffix(insertComponentsSuffix).ToSql()
 	insert2, _, _ := sqq.Insert(compTable).
-		Columns(compColsDefault...).
-		Values("x0c0s0b0n0", "Node", "Empty", "OK", true, "", "", "", -1, "", "", "", "", false, false).
-		Values("x0c0s0b0n1", "Node", "Empty", "OK", true, "", "", "", -1, "", "", "", "", false, false).
+		Columns(compColsInsert...).
+		Values("x0c0s0b0n0", "Node", "Empty", "OK", true, "", "", "", -1, "", "", "", "", false, false, nil).
+		Values("x0c0s0b0n1", "Node", "Empty", "OK", true, "", "", "", -1, "", "", "", "", false, false, nil).
 		Suffix(insertComponentsSuffix).ToSql()
 
 	tests := []struct {
@@ -604,7 +604,7 @@ func TestPgUpsertComponents(t *testing.T) {
 			[]driver.Value{"x0c0s0b0n0"},
 		},
 		expectedInArgs: []driver.Value{
-			"x0c0s0b0n0", "Node", "Empty", "OK", true, "", "", "", -1, "", "", "", "", false, false,
+			"x0c0s0b0n0", "Node", "Empty", "OK", true, "", "", "", -1, "", "", "", "", false, false, nil,
 		},
 		expectedMap: map[string]map[string]bool{
 			"x0c0s0b0n0": map[string]bool{
@@ -657,7 +657,7 @@ func TestPgUpsertComponents(t *testing.T) {
 			[]driver.Value{"x0c0s0b0n0"},
 		},
 		expectedInArgs: []driver.Value{
-			"x0c0s0b0n0", "Node", "Empty", "OK", true, "", "", "", -1, "", "", "", "", false, false,
+			"x0c0s0b0n0", "Node", "Empty", "OK", true, "", "", "", -1, "", "", "", "", false, false, nil,
 		},
 		expectedMap: map[string]map[string]bool{
 			"x0c0s0b0n0": map[string]bool{
@@ -692,8 +692,8 @@ func TestPgUpsertComponents(t *testing.T) {
 			[]driver.Value{"x0c0s0b0n1"},
 		},
 		expectedInArgs: []driver.Value{
-			"x0c0s0b0n0", "Node", "Empty", "OK", true, "", "", "", -1, "", "", "", "", false, false,
-			"x0c0s0b0n1", "Node", "Empty", "OK", true, "", "", "", -1, "", "", "", "", false, false,
+			"x0c0s0b0n0", "Node", "Empty", "OK", true, "", "", "", -1, "", "", "", "", false, false, nil,
+			"x0c0s0b0n1", "Node", "Empty", "OK", true, "", "", "", -1, "", "", "", "", false, false, nil,
 		},
 		expectedMap: map[string]map[string]bool{
 			"x0c0s0b0n0": map[string]bool{
@@ -754,7 +754,7 @@ func TestPgUpsertComponents(t *testing.T) {
 			[]driver.Value{"x0c0s0b0n0"},
 		},
 		expectedInArgs: []driver.Value{
-			"x0c0s0b0n0", "Node", "Empty", "OK", true, "", "", "", -1, "", "", "", "", false, false,
+			"x0c0s0b0n0", "Node", "Empty", "OK", true, "", "", "", -1, "", "", "", "", false, false, nil,
 		},
 		expectedMap: nil,
 	}}

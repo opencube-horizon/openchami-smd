@@ -565,7 +565,6 @@ func (d *hmsdbPg) UpsertComponents(comps []*base.Component, force bool) (map[str
 		IDs(ids),
 		From("UpsertComponents"),
 	}
-	filterOpts = append(filterOpts)
 	affectedComps, err := t.GetComponentsTx(filterOpts...)
 	if err != nil {
 		t.Rollback()

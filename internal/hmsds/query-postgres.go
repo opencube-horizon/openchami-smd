@@ -389,8 +389,7 @@ func (d *hmsdbPg) scanComponent(rows *sql.Rows, fltr FieldFilter) (*base.Compone
 			&c.Arch,
 			&c.Class,
 			&c.ReservationDisabled,
-			&c.Locked,
-			new(sql.NullString))
+			&c.Locked)
 	default:
 		//Not going to let an invalid filter choice ruin our day. Just get all rows.
 		c.Enabled = new(bool)
@@ -409,8 +408,7 @@ func (d *hmsdbPg) scanComponent(rows *sql.Rows, fltr FieldFilter) (*base.Compone
 			&c.Arch,
 			&c.Class,
 			&c.ReservationDisabled,
-			&c.Locked,
-			new(sql.NullString))
+			&c.Locked)
 	}
 	if err != nil {
 		return nil, err
