@@ -20,13 +20,13 @@ When authentication is enabled, SMD supports two backends:
 The following flags and environment variables control authentication and authorization:
 
 * `-jwks-url` or `SMD_JWKS_URL`:
-	JWKS endpoint used for JWT validation.
+	Comma-separated JWKS endpoints used for JWT validation.
 * `-auth-backend` or `SMD_AUTH_BACKEND`:
 	Authentication backend to use with `jwks-url`.
 	Supported values are `legacy` and `tokensmith`.
 * `-auth-issuer` or `SMD_AUTH_ISSUER`:
 	Required when `auth-backend=tokensmith`.
-	Expected JWT issuer.
+	Comma-separated expected JWT issuers.
 * `-auth-audiences` or `SMD_AUTH_AUDIENCES`:
 	Required when `auth-backend=tokensmith`.
 	Comma-separated expected JWT audiences.
@@ -82,7 +82,7 @@ SMD derives the authorization principal from verified JWT claims:
 	initialized.
 * SMD ships a starter TokenSmith policy tree in `./policy`. Operators can use
 	it directly or point `authz-policy-dir` at a different policy directory.
-* SMD validates the JWKS endpoint during startup initialization.
+* SMD validates every configured JWKS endpoint during startup initialization.
 * Authentication rejections are logged clearly for protected routes. For `401`
 	and `403` responses, SMD logs the auth backend, HTTP method, request path,
 	remote address, whether the `Authorization` header was present, and which

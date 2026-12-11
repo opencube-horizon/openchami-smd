@@ -25,6 +25,8 @@ package main
 import (
 	"bytes"
 	"context"
+	"crypto/ecdsa"
+	"crypto/elliptic"
 	"crypto/rand"
 	"crypto/rsa"
 	"encoding/base64"
@@ -446,6 +448,77 @@ func TestTokenSmithJWKSBackedAcceptedTokenSetsClaimsAndSkipsRejectionLog(t *test
 	}
 	if output := logBuffer.String(); output != "" {
 		t.Fatalf("expected no auth rejection log for valid TokenSmith JWT, got %q", output)
+	}
+}
+
+func TestTokenSmithAuth_acceptsTokensFromMultipleIssuersAndJWKS(t *testing.T) {
+	rsaKey, err := rsa.GenerateKey(rand.Reader, 2048)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ecKey, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rsaKid := rsaThumbprint(t, &rsaKey.PublicKey)
+	ecKid, err := keys.RFC7638Thumbprint(&ecKey.PublicKey)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rsaServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write(smdTestJWKSJSON(t, rsaKid, &rsaKey.PublicKey))
+	}))
+	defer rsaServer.Close()
+	ecServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		x := base64.RawURLEncoding.EncodeToString(ecKey.PublicKey.X.Bytes())
+		y := base64.RawURLEncoding.EncodeToString(ecKey.PublicKey.Y.Bytes())
+		_ = json.NewEncoder(w).Encode(map[string]any{"keys": []any{map[string]any{
+			"kty": "EC", "kid": ecKid, "alg": "ES256", "use": "sig", "crv": "P-256", "x": x, "y": y,
+		}}})
+	}))
+	defer ecServer.Close()
+
+	s := &SmD{
+		jwksURL:       rsaServer.URL + "," + ecServer.URL,
+		authBackend:   authBackendTokenSmith,
+		authIssuer:    "https://service.example.test,https://identity.example.test/oauth2/openid/openchami",
+		authAudiences: []string{"hsm", "openchami"},
+	}
+	if err := s.initializeTokenSmithAuth(); err != nil {
+		t.Fatal(err)
+	}
+
+	for _, tt := range []struct {
+		name       string
+		issuer     string
+		audience   string
+		method     jwtv5.SigningMethod
+		key        any
+		kid        string
+		wantStatus int
+	}{
+		{"RSA service token", "https://service.example.test", "hsm", jwtv5.SigningMethodRS256, rsaKey, rsaKid, http.StatusNoContent},
+		{"EC user token", "https://identity.example.test/oauth2/openid/openchami", "openchami", jwtv5.SigningMethodES256, ecKey, ecKid, http.StatusNoContent},
+		{"unknown issuer", "https://unknown.example.test", "hsm", jwtv5.SigningMethodRS256, rsaKey, rsaKid, http.StatusUnauthorized},
+		{"wrong audience", "https://service.example.test", "other", jwtv5.SigningMethodRS256, rsaKey, rsaKid, http.StatusUnauthorized},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			token := jwtv5.NewWithClaims(tt.method, validTokenSmithServiceClaims(tt.issuer, []string{tt.audience}, "subject"))
+			token.Header["kid"] = tt.kid
+			signed, err := token.SignedString(tt.key)
+			if err != nil {
+				t.Fatal(err)
+			}
+			req := httptest.NewRequest(http.MethodGet, "/protected", nil)
+			req.Header.Set("Authorization", "Bearer "+signed)
+			recorder := httptest.NewRecorder()
+			s.ProtectedAuthMiddleware()(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.WriteHeader(http.StatusNoContent)
+			})).ServeHTTP(recorder, req)
+			if recorder.Code != tt.wantStatus {
+				t.Fatalf("status=%d, want %d; body=%q", recorder.Code, tt.wantStatus, recorder.Body.String())
+			}
+		})
 	}
 }
 

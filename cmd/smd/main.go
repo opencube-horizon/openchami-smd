@@ -182,6 +182,7 @@ type SmD struct {
 	jwksURL                  string
 	authBackend              string
 	authIssuer               string
+	authIssuers              []string
 	authAudiencesCSV         string
 	authAudiences            []string
 	protectedAuthMiddleware  func(http.Handler) http.Handler
@@ -606,9 +607,9 @@ func (s *SmD) parseCmdLine() {
 	flag.StringVar(&s.dbHost, "dbhost", "", "Database hostname")
 	flag.StringVar(&s.dbPortStr, "dbport", "", "Database port")
 	flag.StringVar(&s.dbOpts, "dbopts", "", "Database options string")
-	flag.StringVar(&s.jwksURL, "jwks-url", "", "Set the JWKS URL to fetch public key for validation")
+	flag.StringVar(&s.jwksURL, "jwks-url", "", "Set comma-separated JWKS URLs to fetch public keys for validation")
 	flag.StringVar(&s.authBackend, "auth-backend", authBackendLegacy, "Authentication backend to use with jwks-url: legacy or tokensmith")
-	flag.StringVar(&s.authIssuer, "auth-issuer", "", "Expected JWT issuer when auth-backend=tokensmith")
+	flag.StringVar(&s.authIssuer, "auth-issuer", "", "Comma-separated expected JWT issuers when auth-backend=tokensmith")
 	flag.StringVar(&s.authAudiencesCSV, "auth-audiences", "", "Comma-separated expected JWT audiences when auth-backend=tokensmith")
 	flag.StringVar(&s.authzMode, "authz-mode", "off", "Authorization mode for protected routes when authentication is enabled: off, shadow, or enforce")
 	flag.StringVar(&s.authzPolicyDir, "authz-policy-dir", "./policy", "Directory containing TokenSmith authorization policy files (model.conf, policy.csv, grouping.csv)")
@@ -722,6 +723,7 @@ func (s *SmD) parseCmdLine() {
 		os.Exit(1)
 	}
 	s.authAudiences = parseCSVValues(s.authAudiencesCSV)
+	s.authIssuers = parseCSVValues(s.authIssuer)
 	s.authzMode = strings.ToLower(strings.TrimSpace(s.authzMode))
 	if s.authzMode == "" {
 		s.authzMode = "off"

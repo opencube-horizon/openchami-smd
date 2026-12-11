@@ -98,7 +98,11 @@ func (s *SmD) initializeLegacyAuth() error {
 }
 
 func (s *SmD) initializeTokenSmithAuth() error {
-	if strings.TrimSpace(s.authIssuer) == "" {
+	issuers := append([]string(nil), s.authIssuers...)
+	if len(issuers) == 0 {
+		issuers = parseCSVValues(s.authIssuer)
+	}
+	if len(issuers) == 0 {
 		return errors.New("auth-issuer is required when auth-backend=tokensmith")
 	}
 	if len(s.authAudiences) == 0 {
@@ -107,15 +111,28 @@ func (s *SmD) initializeTokenSmithAuth() error {
 
 	client := newHTTPClient()
 	client.Timeout = 40 * time.Second
-	if _, err := fetchJWKSFromURL(s.jwksURL, client); err != nil {
-		return err
+	jwksURLs := parseCSVValues(s.jwksURL)
+	if len(jwksURLs) == 0 {
+		return errors.New("jwks-url is required when auth-backend=tokensmith")
+	}
+	for _, jwksURL := range jwksURLs {
+		if _, err := fetchJWKSFromURL(jwksURL, client); err != nil {
+			return fmt.Errorf("failed to fetch JWKS from %s: %w", jwksURL, err)
+		}
+	}
+	combinedClient := &http.Client{
+		Timeout: client.Timeout,
+		Transport: &combinedJWKSTransport{
+			client: client,
+			urls:   jwksURLs,
+		},
 	}
 
 	mw, err := authn.Middleware(authn.Options{
-		Issuers:    []string{s.authIssuer},
+		Issuers:    issuers,
 		Audiences:  append([]string(nil), s.authAudiences...),
-		JWKSURLs:   []string{s.jwksURL},
-		HTTPClient: client,
+		JWKSURLs:   []string{combinedJWKSURL},
+		HTTPClient: combinedClient,
 		Mapper: func(ctx context.Context, token *jwtv5.Token, claims jwtv5.MapClaims) (authz.Principal, error) {
 			return principalFromClaims(map[string]any(claims)), nil
 		},
@@ -569,6 +586,48 @@ func parseAuthzMode(raw string) (authz.Mode, error) {
 
 type statusCheckTransport struct {
 	http.RoundTripper
+}
+
+const combinedJWKSURL = "http://smd.invalid/.well-known/jwks.json"
+
+type combinedJWKSTransport struct {
+	client *http.Client
+	urls   []string
+}
+
+func (t *combinedJWKSTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	if req.URL.String() != combinedJWKSURL {
+		return nil, fmt.Errorf("unexpected combined JWKS request URL %q", req.URL)
+	}
+
+	keys := make([]json.RawMessage, 0)
+	for _, url := range t.urls {
+		jwks, err := fetchJWKSFromURL(url, t.client)
+		if err != nil {
+			return nil, fmt.Errorf("failed to fetch JWKS from %s: %w", url, err)
+		}
+		var set struct {
+			Keys []json.RawMessage `json:"keys"`
+		}
+		if err := json.Unmarshal(jwks, &set); err != nil {
+			return nil, fmt.Errorf("failed to decode JWKS from %s: %w", url, err)
+		}
+		keys = append(keys, set.Keys...)
+	}
+	body, err := json.Marshal(struct {
+		Keys []json.RawMessage `json:"keys"`
+	}{Keys: keys})
+	if err != nil {
+		return nil, fmt.Errorf("failed to encode combined JWKS: %w", err)
+	}
+
+	return &http.Response{
+		StatusCode: http.StatusOK,
+		Status:     "200 OK",
+		Header:     make(http.Header),
+		Body:       io.NopCloser(bytes.NewReader(body)),
+		Request:    req,
+	}, nil
 }
 
 func (ct *statusCheckTransport) RoundTrip(req *http.Request) (*http.Response, error) {
