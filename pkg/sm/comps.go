@@ -35,7 +35,6 @@ type ComponentsPost struct {
 	base.ComponentArray
 	Force bool `json:"force"`
 }
-
 // The payload for a Component PUT
 type ComponentPut struct {
 	Component base.Component `json:"component"`
@@ -342,4 +341,3 @@ func (cp *ComponentPut) VerifyNormalize() error {
 	}
 	return nil
 }
-
