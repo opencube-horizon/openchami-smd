@@ -57,6 +57,12 @@ type hmsdbPg struct {
 	lgLvl     LogLevel
 }
 
+// DBPassRequired reports whether a password is needed: not when the DSN
+// options authenticate with a client certificate (sslcert=...).
+func DBPassRequired(opts string) bool {
+	return !strings.Contains(opts, "sslcert=")
+}
+
 // Gen DSN for MySQL/MariaDB
 func GenDsnHMSDB_PB(name, user, pass, host, opts string, port int) string {
 	dsn := ""

@@ -172,7 +172,7 @@ func parseCmdLine() {
 	if dbUser == "" {
 		missing = append(missing, "SMD_DBUSER")
 	}
-	if dbPass == "" {
+	if dbPass == "" && hmsds.DBPassRequired(dbOpts) {
 		missing = append(missing, "SMD_DBPASS")
 	}
 	if len(missing) > 0 {

@@ -774,7 +774,7 @@ func (s *SmD) parseCmdLine() {
 	if s.dbUser == "" {
 		missing = append(missing, "SMD_DBUSER")
 	}
-	if s.dbPass == "" {
+	if s.dbPass == "" && hmsds.DBPassRequired(s.dbOpts) {
 		missing = append(missing, "SMD_DBPASS")
 	}
 	if len(missing) > 0 {
