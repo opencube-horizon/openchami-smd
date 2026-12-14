@@ -185,6 +185,8 @@ type SmD struct {
 	authIssuers              []string
 	authAudiencesCSV         string
 	authAudiences            []string
+	authExternalIssuersCSV   string
+	authExternalIssuers      []string
 	protectedAuthMiddleware  func(http.Handler) http.Handler
 	authzMode                string
 	authzPolicyDir           string
@@ -611,6 +613,7 @@ func (s *SmD) parseCmdLine() {
 	flag.StringVar(&s.authBackend, "auth-backend", authBackendLegacy, "Authentication backend to use with jwks-url: legacy or tokensmith")
 	flag.StringVar(&s.authIssuer, "auth-issuer", "", "Comma-separated expected JWT issuers when auth-backend=tokensmith")
 	flag.StringVar(&s.authAudiencesCSV, "auth-audiences", "", "Comma-separated expected JWT audiences when auth-backend=tokensmith")
+	flag.StringVar(&s.authExternalIssuersCSV, "auth-external-issuers", "", "Comma-separated issuers (also in auth-issuer) of standard OIDC tokens from an external identity provider; no TokenSmith session claims required")
 	flag.StringVar(&s.authzMode, "authz-mode", "off", "Authorization mode for protected routes when authentication is enabled: off, shadow, or enforce")
 	flag.StringVar(&s.authzPolicyDir, "authz-policy-dir", "./policy", "Directory containing TokenSmith authorization policy files (model.conf, policy.csv, grouping.csv)")
 	flag.BoolVar(&applyMigrations, "migrate", false, "Apply all database migrations before starting")
@@ -688,6 +691,12 @@ func (s *SmD) parseCmdLine() {
 			s.authBackend = val
 		}
 	}
+	envvar = "SMD_AUTH_EXTERNAL_ISSUERS"
+	if s.authExternalIssuersCSV == "" {
+		if val := os.Getenv(envvar); val != "" {
+			s.authExternalIssuersCSV = val
+		}
+	}
 	envvar = "SMD_AUTH_ISSUER"
 	if s.authIssuer == "" {
 		if val := os.Getenv(envvar); val != "" {
@@ -724,6 +733,7 @@ func (s *SmD) parseCmdLine() {
 	}
 	s.authAudiences = parseCSVValues(s.authAudiencesCSV)
 	s.authIssuers = parseCSVValues(s.authIssuer)
+	s.authExternalIssuers = parseCSVValues(s.authExternalIssuersCSV)
 	s.authzMode = strings.ToLower(strings.TrimSpace(s.authzMode))
 	if s.authzMode == "" {
 		s.authzMode = "off"

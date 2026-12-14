@@ -461,10 +461,8 @@ func TestTokenSmithAuth_acceptsTokensFromMultipleIssuersAndJWKS(t *testing.T) {
 		t.Fatal(err)
 	}
 	rsaKid := rsaThumbprint(t, &rsaKey.PublicKey)
-	ecKid, err := keys.RFC7638Thumbprint(&ecKey.PublicKey)
-	if err != nil {
-		t.Fatal(err)
-	}
+	// Kanidm-style key id: not an RFC 7638 thumbprint.
+	ecKid := "15b6f3faf1f4"
 	rsaServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write(smdTestJWKSJSON(t, rsaKid, &rsaKey.PublicKey))
 	}))
@@ -479,10 +477,11 @@ func TestTokenSmithAuth_acceptsTokensFromMultipleIssuersAndJWKS(t *testing.T) {
 	defer ecServer.Close()
 
 	s := &SmD{
-		jwksURL:       rsaServer.URL + "," + ecServer.URL,
-		authBackend:   authBackendTokenSmith,
-		authIssuer:    "https://service.example.test,https://identity.example.test/oauth2/openid/openchami",
-		authAudiences: []string{"hsm", "openchami"},
+		jwksURL:             rsaServer.URL + "," + ecServer.URL,
+		authBackend:         authBackendTokenSmith,
+		authIssuer:          "https://service.example.test,https://identity.example.test/oauth2/openid/openchami",
+		authAudiences:       []string{"hsm", "openchami"},
+		authExternalIssuers: []string{"https://identity.example.test/oauth2/openid/openchami"},
 	}
 	if err := s.initializeTokenSmithAuth(); err != nil {
 		t.Fatal(err)
@@ -498,12 +497,18 @@ func TestTokenSmithAuth_acceptsTokensFromMultipleIssuersAndJWKS(t *testing.T) {
 		wantStatus int
 	}{
 		{"RSA service token", "https://service.example.test", "hsm", jwtv5.SigningMethodRS256, rsaKey, rsaKid, http.StatusNoContent},
-		{"EC user token", "https://identity.example.test/oauth2/openid/openchami", "openchami", jwtv5.SigningMethodES256, ecKey, ecKid, http.StatusNoContent},
+		{"EC user token (standard OIDC claims)", "https://identity.example.test/oauth2/openid/openchami", "openchami", jwtv5.SigningMethodES256, ecKey, ecKid, http.StatusNoContent},
+		{"EC token from a non-external issuer", "https://service.example.test", "hsm", jwtv5.SigningMethodES256, ecKey, ecKid, http.StatusUnauthorized},
 		{"unknown issuer", "https://unknown.example.test", "hsm", jwtv5.SigningMethodRS256, rsaKey, rsaKid, http.StatusUnauthorized},
 		{"wrong audience", "https://service.example.test", "other", jwtv5.SigningMethodRS256, rsaKey, rsaKid, http.StatusUnauthorized},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			token := jwtv5.NewWithClaims(tt.method, validTokenSmithServiceClaims(tt.issuer, []string{tt.audience}, "subject"))
+			claims := validTokenSmithServiceClaims(tt.issuer, []string{tt.audience}, "subject")
+			if tt.method == jwtv5.SigningMethodES256 {
+				claims = jwtv5.MapClaims{"iss": tt.issuer, "aud": tt.audience, "sub": "subject", "roles": []string{"admin"},
+					"iat": time.Now().Unix(), "exp": time.Now().Add(time.Hour).Unix()}
+			}
+			token := jwtv5.NewWithClaims(tt.method, claims)
 			token.Header["kid"] = tt.kid
 			signed, err := token.SignedString(tt.key)
 			if err != nil {

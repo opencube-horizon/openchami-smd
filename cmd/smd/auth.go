@@ -129,10 +129,11 @@ func (s *SmD) initializeTokenSmithAuth() error {
 	}
 
 	mw, err := authn.Middleware(authn.Options{
-		Issuers:    issuers,
-		Audiences:  append([]string(nil), s.authAudiences...),
-		JWKSURLs:   []string{combinedJWKSURL},
-		HTTPClient: combinedClient,
+		Issuers:         issuers,
+		Audiences:       append([]string(nil), s.authAudiences...),
+		JWKSURLs:        []string{combinedJWKSURL},
+		HTTPClient:      combinedClient,
+		ExternalIssuers: append([]string(nil), s.authExternalIssuers...),
 		Mapper: func(ctx context.Context, token *jwtv5.Token, claims jwtv5.MapClaims) (authz.Principal, error) {
 			return principalFromClaims(map[string]any(claims)), nil
 		},

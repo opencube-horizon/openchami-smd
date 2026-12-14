@@ -30,6 +30,11 @@ The following flags and environment variables control authentication and authori
 * `-auth-audiences` or `SMD_AUTH_AUDIENCES`:
 	Required when `auth-backend=tokensmith`.
 	Comma-separated expected JWT audiences.
+* `-auth-external-issuers` or `SMD_AUTH_EXTERNAL_ISSUERS`:
+	Comma-separated issuers, each also in `auth-issuer`, of standard OIDC tokens
+	from an external identity provider (e.g. Kanidm). Their key id need not be an
+	RFC 7638 thumbprint, and only `exp`, `iat`, `iss`, `sub` and `aud` are
+	required instead of TokenSmith's session claims.
 * `-authz-mode` or `SMD_AUTHZ_MODE`:
 	Authorization mode for protected routes. Supported values are `off`,
 	`shadow`, and `enforce`. The default is `off`.

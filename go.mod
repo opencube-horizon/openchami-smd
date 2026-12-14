@@ -88,3 +88,5 @@ require (
 	golang.org/x/text v0.38.0 // indirect
 	golang.org/x/time v0.15.0 // indirect
 )
+
+replace github.com/openchami/tokensmith => github.com/opencube-horizon/openchami-tokensmith v0.3.1-0.20261214065137-48732b030fb2
